@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -259,6 +260,11 @@ export default function SettingsScreen() {
             title="Documentación"
             description="Ver README del proyecto"
             onPress={() => Linking.openURL('https://github.com/').catch(() => {})}
+          />
+          <SettingRow
+            icon="person-circle-outline"
+            title="Desarrollado por: Ismael Jancko"
+            onPress={() => router.push('/developer')}
           />
         </View>
 

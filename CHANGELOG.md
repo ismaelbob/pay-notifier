@@ -4,6 +4,14 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Agregado
+
+- Pantalla **Desarrollado por** con datos del desarrollador, correo de contacto y
+  una sección de donaciones voluntarias con un número de cuenta BNB de ejemplo.
+- Acceso a esa pantalla desde **Ajustes → Desarrollado por: Ismael Jancko**.
+
 ## [1.1.0] - 2026-11-08
 
 ### Agregado
