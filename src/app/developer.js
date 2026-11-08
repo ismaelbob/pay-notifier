@@ -1,5 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '../components/Screen';
@@ -10,16 +12,38 @@ const DEVELOPER_EMAIL = 'bobismaeljg@gmail.com';
 const DEVELOPER_LOCATION = 'Cochabamba - Bolivia';
 
 const DONATION_BANK = 'BNB';
-const DONATION_ACCOUNT = '1234567890'; // TODO: reemplazar por la cuenta real.
+const DONATION_ACCOUNT = '3500480997'; // TODO: reemplazar por la cuenta real.
 const DONATION_IS_PLACEHOLDER = true;
 
 export default function DeveloperScreen() {
   const { colors } = useTheme();
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    []
+  );
 
   const handleEmailPress = () => {
     Linking.openURL(`mailto:${DEVELOPER_EMAIL}`).catch(() => {
       Alert.alert('No se pudo abrir el correo', `Escríbeme a ${DEVELOPER_EMAIL}`);
     });
+  };
+
+  const handleCopyAccount = async () => {
+    try {
+      await Clipboard.setStringAsync(DONATION_ACCOUNT);
+      setCopied(true);
+
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.warn('No se pudo copiar la cuenta', error);
+      Alert.alert('No se pudo copiar', 'Mantén pulsado el número para copiarlo manualmente.');
+    }
   };
 
   return (
@@ -111,6 +135,24 @@ export default function DeveloperScreen() {
                 </Text>
               ) : null}
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copied ? 'Número de cuenta copiado' : 'Copiar número de cuenta'}
+              onPress={handleCopyAccount}
+              style={({ pressed }) => [
+                styles.copyButton,
+                { backgroundColor: colors.primarySoft, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Ionicons
+                name={copied ? 'checkmark' : 'copy-outline'}
+                size={15}
+                color={colors.primary}
+              />
+              <Text style={[styles.copyLabel, { color: colors.primary }]}>
+                {copied ? 'Copiado' : 'Copiar'}
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -247,6 +289,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.6,
     fontVariant: ['tabular-nums'],
+  },
+  copyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  copyLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   placeholder: {
     fontSize: 11.5,

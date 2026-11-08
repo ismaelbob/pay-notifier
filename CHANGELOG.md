@@ -10,6 +10,7 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 - Pantalla **Desarrollado por** con datos del desarrollador, correo de contacto y
   una sección de donaciones voluntarias con un número de cuenta BNB de ejemplo.
+- Botón para copiar el número de cuenta al portapapeles, con confirmación visual.
 - Acceso a esa pantalla desde **Ajustes → Desarrollado por: Ismael Jancko**.
 
 ## [1.1.0] - 2026-11-08

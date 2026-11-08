@@ -259,7 +259,7 @@ export default function SettingsScreen() {
             icon="logo-github"
             title="Documentación"
             description="Ver README del proyecto"
-            onPress={() => Linking.openURL('https://github.com/').catch(() => {})}
+            onPress={() => Linking.openURL('https://github.com/ismaelbob/pay-notifier/blob/main/README.md').catch(() => {})}
           />
           <SettingRow
             icon="person-circle-outline"
