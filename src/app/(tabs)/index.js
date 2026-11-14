@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
@@ -9,9 +9,11 @@ import { PaymentRow } from '../../components/PaymentRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { usePayments } from '../../context/PaymentsContext';
+import { BANK_COLORS } from '../../data/payments';
 import { useTheme } from '../../theme/ThemeContext';
+import { formatDayLabel, formatTime } from '../../utils/format';
 import { formatMoney } from '../../utils/money';
-import { getTotals } from '../../utils/payments';
+import NotificationListenerModule from '../../../modules/notification-listener';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -23,8 +25,23 @@ function getGreeting() {
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
   const { payments, isLoading, error, reload } = usePayments();
-  const totals = useMemo(() => getTotals(payments), [payments]);
-  const recent = payments.slice(0, 4);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(null);
+
+  // Se revalida al volver a la pestaña: Android puede revocar el acceso al
+  // reinstalar la app y el usuario necesita enterarse.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+      if (typeof NotificationListenerModule.isEnabled !== 'function') return;
+
+      try {
+        setNotificationsEnabled(NotificationListenerModule.isEnabled());
+      } catch (cause) {
+        console.warn('No se pudo consultar el acceso a notificaciones', cause);
+        setNotificationsEnabled(null);
+      }
+    }, [])
+  );
 
   if (isLoading) {
     return (
@@ -42,87 +59,153 @@ export default function HomeScreen() {
     );
   }
 
+  const lastPayment = payments[0] ?? null;
+  const previousPayments = payments.slice(1, 5);
+  const bankColor = lastPayment
+    ? (BANK_COLORS[lastPayment.bank] ?? { light: colors.primary, dark: colors.primary })
+    : null;
+  const payerColor = bankColor ? (isDark ? bankColor.dark : bankColor.light) : colors.primary;
+  const showNotificationWarning = notificationsEnabled === false;
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader eyebrow={`${getGreeting()} 👋`} title="Cobros recibidos" />
 
-        <View
-          style={[
-            styles.hero,
-            {
-              backgroundColor: colors.hero,
-              shadowColor: colors.shadow,
-              shadowOpacity: isDark ? 0 : 0.18,
-            },
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Recibido hoy</Text>
-            <View style={[styles.heroBadge, { backgroundColor: colors.heroOverlay }]}>
-              <Ionicons name="arrow-down" size={12} color={colors.heroText} />
-              <Text style={[styles.heroBadgeText, { color: colors.heroText }]}>
-                {totals.countToday} {totals.countToday === 1 ? 'cobro' : 'cobros'}
-              </Text>
-            </View>
-          </View>
-
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[styles.heroAmount, { color: colors.heroText }]}
-          >
-            {formatMoney(totals.today)}
-          </Text>
-
-          <View style={[styles.heroDivider, { backgroundColor: colors.heroOverlay }]} />
-
-          <View style={styles.heroStats}>
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>Últimos 7 días</Text>
-              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>
-                {formatMoney(totals.week)}
-              </Text>
-            </View>
-            <View style={styles.heroStat}>
-              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>Total cobros</Text>
-              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>{payments.length}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Últimos cobros</Text>
-            <Link href="/history" asChild>
-              <Pressable hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-                <Text style={[styles.link, { color: colors.primary }]}>Ver todo</Text>
-              </Pressable>
-            </Link>
-          </View>
-
+        {lastPayment ? (
           <View
-            style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[
+              styles.hero,
+              {
+                backgroundColor: colors.hero,
+                shadowColor: colors.shadow,
+                shadowOpacity: isDark ? 0 : 0.18,
+              },
+            ]}
           >
-            {recent.length > 0 ? (
-              recent.map((payment, index) => (
+            <View style={styles.heroTop}>
+              <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Último cobro</Text>
+              <View style={[styles.heroBadge, { backgroundColor: colors.heroOverlay }]}>
+                <Ionicons name="time-outline" size={12} color={colors.heroText} />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.heroBadgeText, { color: colors.heroText }]}
+                >
+                  {formatDayLabel(lastPayment.receivedAt)} · {formatTime(lastPayment.receivedAt)}
+                </Text>
+              </View>
+            </View>
+
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.heroAmount, { color: colors.heroText }]}
+            >
+              +{formatMoney(lastPayment.amount)}
+            </Text>
+
+            <View style={[styles.heroDivider, { backgroundColor: colors.heroOverlay }]} />
+
+            <View style={styles.heroPayer}>
+              <View
+                style={[
+                  styles.heroAvatar,
+                  { backgroundColor: `${payerColor}33`, borderColor: `${payerColor}66` },
+                ]}
+              >
+                <Text style={[styles.heroAvatarText, { color: payerColor }]}>
+                  {lastPayment.sender.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.heroPayerInfo}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.heroPayerName, { color: colors.heroText }]}
+                >
+                  {lastPayment.sender}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.heroPayerMeta, { color: colors.heroMuted }]}
+                >
+                  {lastPayment.bank}
+                  {lastPayment.reference ? ` · Ref. ${lastPayment.reference}` : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.emptyHero,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.emptyHeroIcon, { backgroundColor: colors.surfaceMuted }]}>
+              <Ionicons name="receipt-outline" size={26} color={colors.textMuted} />
+            </View>
+            <Text style={[styles.emptyHeroTitle, { color: colors.text }]}>Aún no hay cobros</Text>
+            <Text style={[styles.emptyHeroText, { color: colors.textMuted }]}>
+              Cuando llegue tu primer pago, lo verás aquí con monto, banco y hora.
+            </Text>
+          </View>
+        )}
+
+        {showNotificationWarning ? (
+          <Pressable
+            onPress={() => NotificationListenerModule.openSettings?.()}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.warningCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <View style={[styles.warningIcon, { backgroundColor: `${colors.danger}18` }]}>
+              <Ionicons name="notifications-off-outline" size={20} color={colors.danger} />
+            </View>
+            <View style={styles.warningText}>
+              <Text style={[styles.warningTitle, { color: colors.text }]}>
+                Acceso a notificaciones desactivado
+              </Text>
+              <Text style={[styles.warningDescription, { color: colors.textMuted }]}>
+                Actívalo para detectar cobros automáticamente.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+          </Pressable>
+        ) : null}
+
+        {previousPayments.length > 0 ? (
+          <View>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Cobros anteriores</Text>
+              <Link href="/history" asChild>
+                <Pressable hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+                  <Text style={[styles.link, { color: colors.primary }]}>Ver todo</Text>
+                </Pressable>
+              </Link>
+            </View>
+
+            <View
+              style={[
+                styles.listCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {previousPayments.map((payment, index) => (
                 <PaymentRow
                   key={payment.id}
                   payment={payment}
-                  showDivider={index < recent.length - 1}
+                  showDivider={index < previousPayments.length - 1}
                 />
-              ))
-            ) : (
-              <View style={styles.empty}>
-                <Ionicons name="receipt-outline" size={24} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>Sin cobros todavía</Text>
-                <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                  Cuando recibas un pago, aparecerá aquí.
-                </Text>
-              </View>
-            )}
+              ))}
+            </View>
           </View>
-        </View>
+        ) : null}
       </ScrollView>
     </Screen>
   );
@@ -147,6 +230,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
   heroLabel: {
     fontSize: 13,
@@ -159,6 +243,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
+    flexShrink: 1,
   },
   heroBadgeText: {
     fontSize: 11.5,
@@ -174,21 +259,84 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginVertical: 2,
   },
-  heroStats: {
+  heroPayer: {
     flexDirection: 'row',
-    gap: 24,
+    alignItems: 'center',
+    gap: 12,
   },
-  heroStat: {
+  heroAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroAvatarText: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  heroPayerInfo: {
+    flex: 1,
     gap: 2,
   },
-  heroStatLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
+  heroPayerName: {
+    fontSize: 15,
+    fontWeight: '700',
   },
-  heroStatValue: {
+  heroPayerMeta: {
+    fontSize: 12.5,
+  },
+  emptyHero: {
+    alignItems: 'center',
+    gap: 8,
+    padding: 24,
+    borderRadius: 24,
+    borderWidth: 1,
+  },
+  emptyHeroIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyHeroTitle: {
     fontSize: 16,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+  },
+  emptyHeroText: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  warningCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  warningIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  warningText: {
+    flex: 1,
+    gap: 2,
+  },
+  warningTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  warningDescription: {
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -208,18 +356,5 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     overflow: 'hidden',
-  },
-  empty: {
-    alignItems: 'center',
-    padding: 20,
-    gap: 8,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  emptyText: {
-    fontSize: 13,
-    textAlign: 'center',
   },
 });

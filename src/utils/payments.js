@@ -15,9 +15,13 @@ export function getTotals(payments) {
   let today = 0;
   let countToday = 0;
   let week = 0;
+  let countWeek = 0;
+  let all = 0;
 
   for (const payment of payments) {
     const receivedAt = new Date(payment.receivedAt).getTime();
+
+    all += payment.amount;
 
     if (receivedAt >= todayStart) {
       today += payment.amount;
@@ -26,10 +30,11 @@ export function getTotals(payments) {
 
     if (receivedAt >= weekStart) {
       week += payment.amount;
+      countWeek += 1;
     }
   }
 
-  return { today, countToday, week };
+  return { today, countToday, week, countWeek, all, countAll: payments.length };
 }
 
 export function filterByRange(payments, range) {

@@ -18,6 +18,10 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - El anuncio por voz ahora usa el stream de notificaciones (`USAGE_NOTIFICATION`), por lo que
   respeta el volumen de notificaciones, el modo silencio y No molestar.
 - El retardo antes del anuncio es configurable en Ajustes: 0.5 s, 1 s o 1.5 s (1 s por defecto).
+- **Inicio** ahora muestra el último cobro recibido (monto, quién pagó, banco, día, hora y
+  referencia) y los cobros anteriores. El resumen de hoy, 7 días y total pasó a **Historial**.
+- **Inicio** avisa cuando el acceso a notificaciones está desactivado, con acceso directo a los
+  ajustes del sistema.
 
 ## [1.1.0] - 2026-11-08
 

@@ -28,8 +28,8 @@ src/
     _layout.js         # providers raíz + SQLite + Stack
     (tabs)/
       _layout.js       # barra de pestañas
-      index.js         # Inicio: resumen y últimos cobros
-      history.js       # Historial agrupado por día
+      index.js         # Inicio: último cobro y anteriores
+      history.js       # Historial con resumen y agrupado por día
       settings.js      # Apariencia, avisos y acerca de
   components/          # UI reutilizable (Screen, PaymentRow, Chip…)
   context/             # estado de cobros (carga/inserta en SQLite)
@@ -77,7 +77,9 @@ desarrollo. Si publicas la versión web, tu hosting debe enviar esos mismos head
 ## Estado actual
 
 - UI completa, cobros persistidos en SQLite y totales calculados desde la base de datos.
-- Botón **“Simular cobro recibido”** en Inicio para probar la inserción y persistencia.
+- **Inicio** muestra el último cobro recibido y los anteriores; el resumen de hoy, 7 días y
+  total vive en **Historial**.
+- Aviso en **Inicio** cuando el acceso a notificaciones está desactivado.
 - Módulo nativo de Android enlazado por autolinking (`modules/notification-listener`).
 - Detección de cobros desde notificaciones, con la app abierta o cerrada.
 - Anuncio por voz del monto (“20 bolivianos recibidos”), también con la app cerrada.

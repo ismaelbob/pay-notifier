@@ -11,7 +11,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { usePayments } from '../../context/PaymentsContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { formatMoney } from '../../utils/money';
-import { filterByRange, groupByDay, sumAmounts } from '../../utils/payments';
+import { filterByRange, getTotals, groupByDay } from '../../utils/payments';
 
 const RANGES = [
   { value: 'today', label: 'Hoy' },
@@ -20,13 +20,13 @@ const RANGES = [
 ];
 
 export default function HistoryScreen() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { payments, isLoading, error, reload } = usePayments();
   const [range, setRange] = useState('all');
 
+  const totals = useMemo(() => getTotals(payments), [payments]);
   const filtered = useMemo(() => filterByRange(payments, range), [payments, range]);
   const sections = useMemo(() => groupByDay(filtered), [filtered]);
-  const total = useMemo(() => sumAmounts(filtered), [filtered]);
 
   if (isLoading) {
     return (
@@ -49,6 +49,56 @@ export default function HistoryScreen() {
       <View style={styles.header}>
         <ScreenHeader eyebrow="Cobros recibidos" title="Historial" />
 
+        <View
+          style={[
+            styles.hero,
+            {
+              backgroundColor: colors.hero,
+              shadowColor: colors.shadow,
+              shadowOpacity: isDark ? 0 : 0.18,
+            },
+          ]}
+        >
+          <View style={styles.heroTop}>
+            <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Recibido hoy</Text>
+            <View style={[styles.heroBadge, { backgroundColor: colors.heroOverlay }]}>
+              <Ionicons name="arrow-down" size={12} color={colors.heroText} />
+              <Text style={[styles.heroBadgeText, { color: colors.heroText }]}>
+                {totals.countToday} {totals.countToday === 1 ? 'cobro' : 'cobros'}
+              </Text>
+            </View>
+          </View>
+
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.heroAmount, { color: colors.heroText }]}
+          >
+            {formatMoney(totals.today)}
+          </Text>
+
+          <View style={[styles.heroDivider, { backgroundColor: colors.heroOverlay }]} />
+
+          <View style={styles.heroStats}>
+            <View style={styles.heroStat}>
+              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>
+                Últimos 7 días
+              </Text>
+              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>
+                {formatMoney(totals.week)}
+              </Text>
+            </View>
+            <View style={styles.heroStat}>
+              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>
+                Total recibido
+              </Text>
+              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>
+                {formatMoney(totals.all)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
         <View style={styles.filters}>
           {RANGES.map((option) => (
             <Chip
@@ -58,13 +108,6 @@ export default function HistoryScreen() {
               onPress={() => setRange(option.value)}
             />
           ))}
-        </View>
-
-        <View style={[styles.summary, { backgroundColor: colors.surfaceMuted }]}>
-          <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
-            {filtered.length} {filtered.length === 1 ? 'cobro' : 'cobros'}
-          </Text>
-          <Text style={[styles.summaryTotal, { color: colors.text }]}>{formatMoney(total)}</Text>
         </View>
       </View>
 
@@ -115,21 +158,60 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  summary: {
+  hero: {
+    borderRadius: 24,
+    padding: 20,
+    gap: 12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
+  },
+  heroTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
   },
-  summaryLabel: {
-    fontSize: 12.5,
+  heroLabel: {
+    fontSize: 13,
     fontWeight: '600',
   },
-  summaryTotal: {
-    fontSize: 16,
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  heroBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  heroAmount: {
+    fontSize: 40,
     fontWeight: '800',
+    letterSpacing: -1.2,
+    fontVariant: ['tabular-nums'],
+  },
+  heroDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 2,
+  },
+  heroStats: {
+    flexDirection: 'row',
+    gap: 24,
+  },
+  heroStat: {
+    flex: 1,
+    gap: 2,
+  },
+  heroStatLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  heroStatValue: {
+    fontSize: 16,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   listContent: {
