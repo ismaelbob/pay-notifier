@@ -13,6 +13,12 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Botón para copiar el número de cuenta al portapapeles, con confirmación visual.
 - Acceso a esa pantalla desde **Ajustes → Desarrollado por: Ismael Jancko**.
 
+### Cambiado
+
+- El anuncio por voz ahora usa el stream de notificaciones (`USAGE_NOTIFICATION`), por lo que
+  respeta el volumen de notificaciones, el modo silencio y No molestar.
+- El retardo antes del anuncio es configurable en Ajustes: 0.5 s, 1 s o 1.5 s (1 s por defecto).
+
 ## [1.1.0] - 2026-11-08
 
 ### Agregado

@@ -79,6 +79,18 @@ class NotificationListenerModule : Module() {
       enabled
     }
 
+    // Retardo configurable (0.5 s, 1 s o 1.5 s) para no pisar el tono del banco.
+    Function("getSpeechDelayMs") {
+      val context = appContext.reactContext ?: return@Function SpeechPreferences.DEFAULT_DELAY_MS.toInt()
+      SpeechPreferences.getDelayMs(context).toInt()
+    }
+
+    Function("setSpeechDelayMs") { delayMs: Int ->
+      val context = appContext.reactContext ?: return@Function SpeechPreferences.DEFAULT_DELAY_MS.toInt()
+      SpeechPreferences.setDelayMs(context, delayMs.toLong())
+      SpeechPreferences.getDelayMs(context).toInt()
+    }
+
     // Botón "Probar voz": usa el mismo motor que el servicio.
     Function("speakSample") {
       val context = appContext.reactContext ?: return@Function null

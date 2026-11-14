@@ -33,6 +33,12 @@ class NotificationListenerModule extends NativeModule<NotificationListenerEvents
   speakSample() {
     // Not supported on web
   }
+  getSpeechDelayMs() {
+    return 1000;
+  }
+  setSpeechDelayMs() {
+    return 1000;
+  }
   getSpeechStatus(): SpeechStatus {
     return {
       enabled: false,

@@ -13,9 +13,15 @@ import org.json.JSONObject
 object SpeechPreferences {
   private const val PREFS_NAME = "pay_notifier_speech"
   private const val KEY_ENABLED = "enabled"
+  private const val KEY_DELAY_MS = "announce_delay_ms"
   private const val KEY_RECENT = "recent_announcements"
   private const val MAX_RECENT = 40
   private const val RECENT_TTL_MS = 24L * 60L * 60L * 1000L
+
+  /** Retardo por defecto para no pisar el sonido de la notificación del banco. */
+  const val DEFAULT_DELAY_MS = 1000L
+
+  private val ALLOWED_DELAYS_MS = listOf(500L, 1000L, 1500L)
 
   private fun preferences(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -26,6 +32,18 @@ object SpeechPreferences {
 
   fun setEnabled(context: Context, enabled: Boolean) {
     preferences(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
+  }
+
+  /** Retardo configurable para no pisar el tono del banco, en milisegundos. */
+  fun getDelayMs(context: Context): Long {
+    val stored = preferences(context).getLong(KEY_DELAY_MS, DEFAULT_DELAY_MS)
+    return stored.takeIf { it in ALLOWED_DELAYS_MS } ?: DEFAULT_DELAY_MS
+  }
+
+  fun setDelayMs(context: Context, delayMs: Long) {
+    // Solo se aceptan los valores que ofrece Ajustes.
+    val safe = delayMs.takeIf { it in ALLOWED_DELAYS_MS } ?: DEFAULT_DELAY_MS
+    preferences(context).edit().putLong(KEY_DELAY_MS, safe).apply()
   }
 
   /**

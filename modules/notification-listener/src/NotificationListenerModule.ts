@@ -19,6 +19,8 @@ declare class NotificationListenerModule extends NativeModule<NotificationListen
   setSpeechEnabled?(enabled: boolean): boolean;
   speakSample?(): void;
   getSpeechStatus?(): SpeechStatus;
+  getSpeechDelayMs?(): number;
+  setSpeechDelayMs?(delayMs: number): number;
 }
 
 const nativeModule = requireOptionalNativeModule<NotificationListenerModule>('NotificationListener');

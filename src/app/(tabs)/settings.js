@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { Chip } from '../../components/Chip';
 import { InfoBanner } from '../../components/InfoBanner';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -12,6 +13,12 @@ import { THEME_OPTIONS, useTheme } from '../../theme/ThemeContext';
 import NotificationListenerModule from '../../../modules/notification-listener';
 
 const APP_VERSION = Constants.expoConfig?.version ?? 'desconocida';
+const DEFAULT_SPEECH_DELAY = 1000;
+const SPEECH_DELAY_OPTIONS = [
+  { value: 500, label: '0.5 s' },
+  { value: 1000, label: '1 s' },
+  { value: 1500, label: '1.5 s' },
+];
 
 function SettingRow({ icon, title, description, action, onPress, showChevron = true }) {
   const { colors } = useTheme();
@@ -54,6 +61,11 @@ export default function SettingsScreen() {
     typeof NotificationListenerModule.isSpeechEnabled === 'function' &&
     typeof NotificationListenerModule.setSpeechEnabled === 'function';
 
+  const speechDelaySupported =
+    speechSupported &&
+    typeof NotificationListenerModule.getSpeechDelayMs === 'function' &&
+    typeof NotificationListenerModule.setSpeechDelayMs === 'function';
+
   const [speechEnabled, setSpeechEnabled] = useState(() => {
     if (!speechSupported) return true;
 
@@ -62,6 +74,16 @@ export default function SettingsScreen() {
     } catch (error) {
       console.warn('No se pudo leer el ajuste de voz', error);
       return true;
+    }
+  });
+  const [speechDelay, setSpeechDelay] = useState(() => {
+    if (!speechDelaySupported) return DEFAULT_SPEECH_DELAY;
+
+    try {
+      return NotificationListenerModule.getSpeechDelayMs() ?? DEFAULT_SPEECH_DELAY;
+    } catch (error) {
+      console.warn('No se pudo leer el retardo del anuncio', error);
+      return DEFAULT_SPEECH_DELAY;
     }
   });
   const [speechStatus, setSpeechStatus] = useState(null);
@@ -120,6 +142,19 @@ export default function SettingsScreen() {
         'Voz no disponible',
         'Revisa que tu teléfono tenga un motor de voz con español instalado.'
       );
+    }
+  };
+
+  const handleChangeSpeechDelay = (value) => {
+    const previous = speechDelay;
+    setSpeechDelay(value);
+
+    try {
+      NotificationListenerModule.setSpeechDelayMs?.(value);
+    } catch (error) {
+      console.warn('No se pudo guardar el retardo del anuncio', error);
+      setSpeechDelay(previous);
+      Alert.alert('No se pudo cambiar el retardo', 'Intenta de nuevo.');
     }
   };
 
@@ -236,6 +271,38 @@ export default function SettingsScreen() {
               />
             }
           />
+          {speechDelaySupported ? (
+            <View
+              style={[
+                styles.delayRow,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.delayHeader}>
+                <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+                  <Ionicons name="timer-outline" size={18} color={colors.primary} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={[styles.rowTitle, { color: colors.text }]}>
+                    Retardo del anuncio
+                  </Text>
+                  <Text style={[styles.rowDescription, { color: colors.textMuted }]}>
+                    Espera antes de hablar para no pisar el sonido del banco
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.delayOptions}>
+                {SPEECH_DELAY_OPTIONS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    label={option.label}
+                    active={speechDelay === option.value}
+                    onPress={() => handleChangeSpeechDelay(option.value)}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
           <SettingRow
             icon="play-circle-outline"
             title="Probar voz"
@@ -250,6 +317,12 @@ export default function SettingsScreen() {
         </View>
         {speechWarning ? (
           <Text style={[styles.hint, { color: colors.textMuted }]}>{speechWarning}</Text>
+        ) : null}
+        {speechSupported ? (
+          <Text style={[styles.hint, { color: colors.textMuted }]}>
+            La voz usa el volumen de notificaciones. En modo silencio o con notificaciones en
+            cero no sonará.
+          </Text>
         ) : null}
 
         <Text style={[styles.sectionTitle, { color: colors.textSubtle }]}>Acerca de</Text>
@@ -322,6 +395,22 @@ const styles = StyleSheet.create({
   },
   rowAction: {
     marginRight: 4,
+  },
+  delayRow: {
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  delayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  delayOptions: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingLeft: 46,
   },
   themeRow: {
     flexDirection: 'row',

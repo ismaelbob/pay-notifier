@@ -17,15 +17,14 @@ import java.util.Locale
  * Motor de voz del servicio de notificaciones.
  *
  * Vive en el proceso del servicio, así que sigue funcionando con la app cerrada.
- * Usa `USAGE_MEDIA` para salir por el stream multimedia: el modo silencio del
- * teléfono no lo apaga (sí lo hace el volumen multimedia en cero).
+ * Usa `USAGE_NOTIFICATION` para salir por el stream de notificaciones: respeta
+ * el volumen de notificaciones, el modo silencio y No molestar.
  */
 class PaymentAnnouncer private constructor(context: Context) : TextToSpeech.OnInitListener {
   companion object {
     private const val TAG = "PaymentAnnouncer"
     private const val SAMPLE_TEXT = "20 bolivianos recibidos"
     private const val MAX_PENDING = 5
-    private const val ANNOUNCE_DELAY_MS = 500L
 
     @Volatile
     private var instance: PaymentAnnouncer? = null
@@ -100,9 +99,9 @@ class PaymentAnnouncer private constructor(context: Context) : TextToSpeech.OnIn
    * Anuncia un cobro. Se ignora si la voz está desactivada o si esa
    * notificación ya se anunció antes.
    *
-   * La notificación del banco suena al publicarse, así que se espera medio
-   * segundo para no pisarla. Se descuenta el tiempo que el sistema haya
-   * tardado en entregarnos el callback, usando `postedTime`.
+   * La notificación del banco suena al publicarse, así que se espera el retardo
+   * configurado (1 s por defecto) para no pisarla. Se descuenta el tiempo que el
+   * sistema haya tardado en entregarnos el callback, usando `postedTime`.
    */
   fun announce(amountMinor: Long, notificationId: String, postedTime: Long) {
     if (!SpeechPreferences.isEnabled(appContext)) return
@@ -112,8 +111,9 @@ class PaymentAnnouncer private constructor(context: Context) : TextToSpeech.OnIn
     // seguidas no se anuncien dos veces.
     SpeechPreferences.markAnnounced(appContext, notificationId)
 
+    val delayMs = SpeechPreferences.getDelayMs(appContext)
     val elapsed = if (postedTime > 0) System.currentTimeMillis() - postedTime else 0L
-    val delay = (ANNOUNCE_DELAY_MS - elapsed).coerceIn(0L, ANNOUNCE_DELAY_MS)
+    val delay = (delayMs - elapsed).coerceIn(0L, delayMs)
 
     enqueue(buildPhrase(amountMinor), delay)
   }
@@ -216,7 +216,7 @@ class PaymentAnnouncer private constructor(context: Context) : TextToSpeech.OnIn
 
   private fun audioAttributes(): AudioAttributes =
     AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_MEDIA)
+      .setUsage(AudioAttributes.USAGE_NOTIFICATION)
       .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
       .build()
 
@@ -236,7 +236,7 @@ class PaymentAnnouncer private constructor(context: Context) : TextToSpeech.OnIn
     } else {
       audioManager.requestAudioFocus(
         null,
-        AudioManager.STREAM_MUSIC,
+        AudioManager.STREAM_NOTIFICATION,
         AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
       )
     }
