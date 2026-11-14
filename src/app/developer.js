@@ -131,7 +131,7 @@ export default function DeveloperScreen() {
               </Text>
               {DONATION_IS_PLACEHOLDER ? (
                 <Text style={[styles.placeholder, { color: colors.textSubtle }]}>
-                  Número de ejemplo
+                  Número de cuenta
                 </Text>
               ) : null}
             </View>

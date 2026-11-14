@@ -208,7 +208,7 @@ export default function SettingsScreen() {
 
         <InfoBanner>
           El tema y los datos son locales. El anuncio por voz funciona incluso con la app cerrada;
-          para detectar cobros necesitas un development build en Android (no funciona en Expo Go).
+          si no suena, revisa que tu teléfono tenga un motor de voz con español instalado y que el volumen de notificaciones esté activado.
         </InfoBanner>
 
         <Text style={[styles.sectionTitle, { color: colors.textSubtle }]}>Apariencia</Text>
@@ -251,6 +251,7 @@ export default function SettingsScreen() {
             icon="scan-circle-outline"
             title="Bancos y billeteras detectados"
             description={'Bancos: BNB • BMSC • Banco Unión • Banco Bisa • BCP Bolivia • Banco Económico • BancoSol\nBilleteras: Yape • Yasta • Altoke • ZAS • Tigo Money • YOLO'}
+            showChevron={false}
           />
           <SettingRow
             icon="volume-high-outline"
@@ -327,13 +328,7 @@ export default function SettingsScreen() {
 
         <Text style={[styles.sectionTitle, { color: colors.textSubtle }]}>Acerca de</Text>
         <View style={styles.group}>
-          <SettingRow icon="phone-portrait-outline" title={APP_NAME} description={`Moneda: ${CURRENCY}`} />
-          <SettingRow
-            icon="logo-github"
-            title="Documentación"
-            description="Ver README del proyecto"
-            onPress={() => Linking.openURL('https://github.com/ismaelbob/pay-notifier/blob/main/README.md').catch(() => {})}
-          />
+          <SettingRow icon="phone-portrait-outline" title={APP_NAME} description={`Moneda: ${CURRENCY}`} showChevron={false} />
           <SettingRow
             icon="person-circle-outline"
             title="Desarrollado por: Ismael Jancko"
