@@ -40,6 +40,8 @@ src/
   config.js            # locale, moneda y decimales
 modules/
   notification-listener/  # módulo nativo Expo (Kotlin + Swift)
+design/                  # fuentes SVG del icono y del splash
+scripts/generate-icons.sh  # regenera los PNG desde design/
 metro.config.js        # soporte .wasm y headers para SQLite en web
 ```
 

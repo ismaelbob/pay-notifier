@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="cut">
+      <rect width="1024" height="1024" fill="#000000"/>
+      <circle cx="512" cy="512" r="300" fill="#FFFFFF"/>
+      <text x="507" y="627" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-weight="bold" font-size="340" fill="#000000">Bs</text>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#000000" mask="url(#cut)"/>
+</svg>

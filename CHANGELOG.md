@@ -4,6 +4,14 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.3] - 2026-11-14
+
+### Cambiado
+
+- Nuevo icono de la app: moneda verde con el símbolo “Bs”, sobre fondo verde
+  profundo, con capas adaptativas y versión monocromática para Android.
+- Se agregó `expo-splash-screen` con una pantalla de inicio a juego.
+
 ## [1.1.2] - 2026-11-13
 
 ### Agregado
@@ -65,6 +73,7 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Crash cuando el módulo nativo de notificaciones no está incluido en el build.
 - Ajustes de compilación para EAS.
 
+[1.1.3]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.0...v1.1.2
 [1.1.0]: https://github.com/ismaelbob/pay-notifier/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ismaelbob/pay-notifier/releases/tag/v1.0.0

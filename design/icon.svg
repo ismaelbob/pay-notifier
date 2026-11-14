@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#0B3B2A"/>
+  <circle cx="512" cy="512" r="300" fill="#3DDC97"/>
+  <circle cx="512" cy="512" r="268" fill="none" stroke="#0B3B2A" stroke-opacity="0.14" stroke-width="10"/>
+  <text x="507" y="627" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-weight="bold" font-size="340" fill="#0B3B2A">Bs</text>
+</svg>
