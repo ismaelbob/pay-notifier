@@ -118,7 +118,13 @@ export function useBankNotificationListener() {
         // `null` significa que la notificación no es un cobro: se confirma
         // igual para no reintentarla en cada arranque.
         if (parsed) {
-          await addPaymentFromNotification(parsed);
+          // El ID nativo incluye postedTime y la clave de la notificación, así que
+          // distingue dos cobros iguales recibidos cerca en el tiempo. Usarlo como
+          // source_key evita que la ventana de 2 minutos de buildSourceKey() los
+          // fusione al insertar en la base de datos.
+          const sourceKey =
+            pendingId && !parsed.reference ? `pending:${pendingId}` : parsed.sourceKey;
+          await addPaymentFromNotification({ ...parsed, sourceKey });
         }
 
         if (pendingId) {

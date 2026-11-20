@@ -53,7 +53,7 @@ class BankNotificationListenerService : NotificationListenerService() {
     )
 
     // Se persiste siempre: si la app está cerrada, JS lo consume al abrirla.
-    val pendingId = BankNotificationStore.buildId(payload)
+    val pendingId = BankNotificationStore.buildId(payload, sbn.key)
     val isNew = BankNotificationStore.add(applicationContext, payload, pendingId)
 
     // El anuncio por voz se decide aquí, sin depender de JS: puede correr con

@@ -12,7 +12,7 @@ const DEVELOPER_EMAIL = 'bobismaeljg@gmail.com';
 const DEVELOPER_LOCATION = 'Cochabamba - Bolivia';
 
 const DONATION_BANK = 'BNB';
-const DONATION_ACCOUNT = '3500480997'; // TODO: reemplazar por la cuenta real.
+const DONATION_ACCOUNT = '3500480997';
 const DONATION_IS_PLACEHOLDER = true;
 
 export default function DeveloperScreen() {

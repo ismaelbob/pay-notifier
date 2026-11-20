@@ -287,18 +287,26 @@ function hashContent(value) {
 }
 
 /**
- * Clave estable para deduplicar: si la notificación trae referencia se usa esa;
- * si no, se agrupa por contenido + monto + remitente en una ventana de 2 minutos.
+ * Clave estable para deduplicar: si la notificación trae referencia se usa esa
+ * junto al banco y el remitente, porque dos bancos pueden reutilizar la misma
+ * referencia. Si no, se agrupa por banco + contenido + monto + remitente en una
+ * ventana de 2 minutos.
  */
-function buildSourceKey({ reference, text, amount, sender, receivedAt }) {
+function buildSourceKey({ reference, bank, sender, text, amount, receivedAt }) {
+  // normalizeText quita acentos y encodeURIComponent evita que un "|" dentro del
+  // banco o del remitente cambie la estructura de la clave.
+  const party = [bank, sender]
+    .map((value) => encodeURIComponent(normalizeText(value || '')))
+    .join('|');
+
   if (reference) {
-    return `ref:${reference.toUpperCase()}`;
+    return `ref:${party}|${reference.toUpperCase()}`;
   }
 
   const timestamp = Date.parse(receivedAt);
   const bucket = Number.isFinite(timestamp) ? Math.floor(timestamp / DEDUPE_BUCKET_MS) : 0;
 
-  return `auto:${hashContent(`${text}|${amount}|${sender}|${bucket}`)}`;
+  return `auto:${hashContent(`${party}|${text}|${amount}|${bucket}`)}`;
 }
 
 function looksLikeReceivedPayment(text) {
@@ -325,6 +333,7 @@ export function parseBankNotification(payload) {
 
   const sender = parseSender(rawText) || 'Remitente desconocido';
   const reference = parseReference(rawText);
+  const bank = payload.bank || 'Banco';
 
   const receivedAt =
     typeof payload.postedTime === 'number' && payload.postedTime > 0
@@ -333,10 +342,10 @@ export function parseBankNotification(payload) {
 
   return {
     sender,
-    bank: payload.bank || 'Banco',
+    bank,
     amount,
     reference,
     receivedAt,
-    sourceKey: buildSourceKey({ reference, text, amount, sender, receivedAt }),
+    sourceKey: buildSourceKey({ reference, bank, sender, text, amount, receivedAt }),
   };
 }

@@ -18,15 +18,24 @@ object BankNotificationStore {
   private fun preferences(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-  /** Identifica el contenido de una notificación para poder confirmarla (ack). */
-  fun buildId(payload: BankNotificationPayload): String {
-    val raw = listOf(
+  /**
+   * Identifica la notificación para confirmarla (ack) y para no anunciarla dos veces.
+   * Incluye `postedTime` y la clave de Android: dos cobros iguales recibidos en
+   * momentos distintos deben ser dos pendientes distintos, no reemplazarse.
+   */
+  fun buildId(payload: BankNotificationPayload, notificationKey: String? = null): String {
+    val fields = listOf(
       payload.appPackage,
       payload.title.orEmpty(),
       payload.text.orEmpty(),
       payload.subText.orEmpty(),
-      payload.bigText.orEmpty()
-    ).joinToString("|")
+      payload.bigText.orEmpty(),
+      payload.postedTime.toString(),
+      notificationKey.orEmpty()
+    )
+    // El prefijo de longitud evita que un "|" dentro del texto cambie los campos
+    // y produzca el mismo hash que otra notificación.
+    val raw = fields.joinToString("|") { "${it.length}:$it" }
 
     val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { byte -> "%02x".format(byte) }
