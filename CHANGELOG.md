@@ -4,6 +4,17 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.4] - 2026-11-19
+
+### Corregido
+
+- Deduplicación nativa: el ID pendiente incluye `postedTime` y la clave de la
+  notificación, para que dos cobros iguales recibidos en momentos distintos no se
+  reemplacen ni se dejen de anunciar con la app cerrada.
+- Claves de deduplicación en la base de datos: las referencias ahora se combinan
+  con banco y remitente, y las notificaciones sin referencia usan el ID nativo,
+  evitando que cobros legítimos se descarten por reutilizar una referencia.
+
 ## [1.1.3] - 2026-11-14
 
 ### Cambiado
@@ -73,6 +84,7 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Crash cuando el módulo nativo de notificaciones no está incluido en el build.
 - Ajustes de compilación para EAS.
 
+[1.1.4]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.0...v1.1.2
 [1.1.0]: https://github.com/ismaelbob/pay-notifier/compare/v1.0.0...v1.1.0
