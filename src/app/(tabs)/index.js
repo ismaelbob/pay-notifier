@@ -1,7 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
@@ -9,7 +17,6 @@ import { PaymentRow } from '../../components/PaymentRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { usePayments } from '../../context/PaymentsContext';
-import { BANK_COLORS } from '../../data/payments';
 import { useTheme } from '../../theme/ThemeContext';
 import { formatDayLabel, formatTime } from '../../utils/format';
 import { formatMoney } from '../../utils/money';
@@ -26,6 +33,7 @@ export default function HomeScreen() {
   const { colors, isDark } = useTheme();
   const { payments, isLoading, error, reload } = usePayments();
   const [notificationsEnabled, setNotificationsEnabled] = useState(null);
+  const { width } = useWindowDimensions();
 
   // Se revalida al volver a la pestaña: Android puede revocar el acceso al
   // reinstalar la app y el usuario necesita enterarse.
@@ -61,11 +69,17 @@ export default function HomeScreen() {
 
   const lastPayment = payments[0] ?? null;
   const previousPayments = payments.slice(1, 5);
-  const bankColor = lastPayment
-    ? (BANK_COLORS[lastPayment.bank] ?? { light: colors.primary, dark: colors.primary })
-    : null;
-  const payerColor = bankColor ? (isDark ? bankColor.dark : bankColor.light) : colors.primary;
   const showNotificationWarning = notificationsEnabled === false;
+
+  // Medimos el texto disponible para que el monto sea lo más grande posible sin
+  // cortarse. adjustsFontSizeToFit no es confiable en Android, así que se calcula.
+  const cardWidth = Math.min(width - 40, 520);
+  const amountText = lastPayment ? `+${formatMoney(lastPayment.amount)}` : '';
+  const amountFontSize = lastPayment
+    ? Math.max(24, Math.min(64, Math.floor((cardWidth - 48) / (amountText.length * 0.6))))
+    : 0;
+  const senderFontSize = Math.max(20, Math.min(28, Math.round(amountFontSize * 0.46)));
+  const accent = isDark ? colors.positive : colors.primary;
 
   return (
     <Screen>
@@ -77,20 +91,18 @@ export default function HomeScreen() {
             style={[
               styles.hero,
               {
-                backgroundColor: colors.hero,
+                backgroundColor: colors.primarySoft,
+                borderColor: `${accent}33`,
                 shadowColor: colors.shadow,
-                shadowOpacity: isDark ? 0 : 0.18,
+                shadowOpacity: isDark ? 0 : 0.1,
               },
             ]}
           >
             <View style={styles.heroTop}>
-              <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Último cobro</Text>
-              <View style={[styles.heroBadge, { backgroundColor: colors.heroOverlay }]}>
-                <Ionicons name="time-outline" size={12} color={colors.heroText} />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.heroBadgeText, { color: colors.heroText }]}
-                >
+              <Text style={[styles.heroLabel, { color: accent }]}>Último cobro</Text>
+              <View style={[styles.heroBadge, { backgroundColor: `${accent}18` }]}>
+                <Ionicons name="time-outline" size={12} color={accent} />
+                <Text numberOfLines={1} style={[styles.heroBadgeText, { color: accent }]}>
                   {formatDayLabel(lastPayment.receivedAt)} · {formatTime(lastPayment.receivedAt)}
                 </Text>
               </View>
@@ -98,36 +110,37 @@ export default function HomeScreen() {
 
             <Text
               numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.heroAmount, { color: colors.heroText }]}
+              style={[
+                styles.heroAmount,
+                {
+                  color: accent,
+                  fontSize: amountFontSize,
+                  letterSpacing: -Math.round(amountFontSize * 0.03),
+                },
+              ]}
             >
-              +{formatMoney(lastPayment.amount)}
+              {amountText}
             </Text>
-
-            <View style={[styles.heroDivider, { backgroundColor: colors.heroOverlay }]} />
 
             <View style={styles.heroPayer}>
               <View
                 style={[
                   styles.heroAvatar,
-                  { backgroundColor: `${payerColor}33`, borderColor: `${payerColor}66` },
+                  { backgroundColor: `${accent}1F`, borderColor: `${accent}40` },
                 ]}
               >
-                <Text style={[styles.heroAvatarText, { color: payerColor }]}>
+                <Text style={[styles.heroAvatarText, { color: accent }]}>
                   {lastPayment.sender.charAt(0).toUpperCase()}
                 </Text>
               </View>
               <View style={styles.heroPayerInfo}>
                 <Text
                   numberOfLines={1}
-                  style={[styles.heroPayerName, { color: colors.heroText }]}
+                  style={[styles.heroPayerName, { color: colors.text, fontSize: senderFontSize }]}
                 >
                   {lastPayment.sender}
                 </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.heroPayerMeta, { color: colors.heroMuted }]}
-                >
+                <Text numberOfLines={1} style={[styles.heroPayerMeta, { color: colors.textMuted }]}>
                   {lastPayment.bank}
                   {lastPayment.reference ? ` · Ref. ${lastPayment.reference}` : ''}
                 </Text>
@@ -138,11 +151,11 @@ export default function HomeScreen() {
           <View
             style={[
               styles.emptyHero,
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: colors.primarySoft, borderColor: `${accent}33` },
             ]}
           >
-            <View style={[styles.emptyHeroIcon, { backgroundColor: colors.surfaceMuted }]}>
-              <Ionicons name="receipt-outline" size={26} color={colors.textMuted} />
+            <View style={[styles.emptyHeroIcon, { backgroundColor: `${accent}18` }]}>
+              <Ionicons name="receipt-outline" size={26} color={accent} />
             </View>
             <Text style={[styles.emptyHeroTitle, { color: colors.text }]}>Aún no hay cobros</Text>
             <Text style={[styles.emptyHeroText, { color: colors.textMuted }]}>
@@ -221,10 +234,11 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: 24,
     padding: 20,
-    gap: 12,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6,
+    gap: 10,
+    borderWidth: 1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
   heroTop: {
     flexDirection: 'row',
@@ -234,7 +248,8 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   heroBadge: {
     flexDirection: 'row',
@@ -250,38 +265,33 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   heroAmount: {
-    fontSize: 40,
     fontWeight: '800',
-    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
-  },
-  heroDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 2,
   },
   heroPayer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    marginTop: 2,
   },
   heroAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroAvatarText: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
   },
   heroPayerInfo: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: 3,
   },
   heroPayerName: {
-    fontSize: 15,
     fontWeight: '700',
   },
   heroPayerMeta: {

@@ -4,6 +4,18 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.5] - 2026-11-22
+
+### Cambiado
+
+- **Inicio**: la tarjeta del último cobro ahora usa un fondo verde claro con el
+  monto y el nombre del depositante mucho más grandes, para poder leer el cobro
+  sin depender de la notificación de voz.
+- **Historial**: la tarjeta de resumen pasa a tres cifras compactas (hoy, 7 días
+  y total), de modo que ambas pantallas tengan una identidad visual distinta.
+- Los importes se ajustan al ancho de pantalla para no cortarse en móviles
+  pequeños.
+
 ## [1.1.4] - 2026-11-19
 
 ### Corregido
@@ -84,6 +96,7 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 - Crash cuando el módulo nativo de notificaciones no está incluido en el build.
 - Ajustes de compilación para EAS.
 
+[1.1.5]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/ismaelbob/pay-notifier/compare/v1.1.0...v1.1.2

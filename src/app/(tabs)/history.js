@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Chip } from '../../components/Chip';
 import { ErrorState } from '../../components/ErrorState';
@@ -23,10 +23,20 @@ export default function HistoryScreen() {
   const { colors, isDark } = useTheme();
   const { payments, isLoading, error, reload } = usePayments();
   const [range, setRange] = useState('all');
+  const { width } = useWindowDimensions();
 
   const totals = useMemo(() => getTotals(payments), [payments]);
   const filtered = useMemo(() => filterByRange(payments, range), [payments, range]);
   const sections = useMemo(() => groupByDay(filtered), [filtered]);
+
+  // Tres cifras en una fila: se ajustan al ancho para que ninguna se corte.
+  const cardWidth = Math.min(width - 40, 520);
+  const statWidth = (cardWidth - 40 - 24) / 3;
+  const statFontSize = (value) =>
+    Math.max(10, Math.min(19, Math.floor((statWidth - 4) / (value.length * 0.58))));
+  const todayText = formatMoney(totals.today);
+  const weekText = formatMoney(totals.week);
+  const allText = formatMoney(totals.all);
 
   if (isLoading) {
     return (
@@ -60,40 +70,52 @@ export default function HistoryScreen() {
           ]}
         >
           <View style={styles.heroTop}>
-            <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Recibido hoy</Text>
+            <Text style={[styles.heroLabel, { color: colors.heroMuted }]}>Resumen</Text>
             <View style={[styles.heroBadge, { backgroundColor: colors.heroOverlay }]}>
-              <Ionicons name="arrow-down" size={12} color={colors.heroText} />
+              <Ionicons name="calendar-outline" size={12} color={colors.heroText} />
               <Text style={[styles.heroBadgeText, { color: colors.heroText }]}>
                 {totals.countToday} {totals.countToday === 1 ? 'cobro' : 'cobros'}
               </Text>
             </View>
           </View>
 
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[styles.heroAmount, { color: colors.heroText }]}
-          >
-            {formatMoney(totals.today)}
-          </Text>
-
-          <View style={[styles.heroDivider, { backgroundColor: colors.heroOverlay }]} />
-
           <View style={styles.heroStats}>
             <View style={styles.heroStat}>
-              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>
-                Últimos 7 días
-              </Text>
-              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>
-                {formatMoney(totals.week)}
+              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>Hoy</Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.heroStatValue,
+                  { color: colors.heroText, fontSize: statFontSize(todayText) },
+                ]}
+              >
+                {todayText}
               </Text>
             </View>
+            <View style={[styles.heroStatDivider, { backgroundColor: colors.heroOverlay }]} />
             <View style={styles.heroStat}>
-              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>
-                Total recibido
+              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>7 días</Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.heroStatValue,
+                  { color: colors.heroText, fontSize: statFontSize(weekText) },
+                ]}
+              >
+                {weekText}
               </Text>
-              <Text style={[styles.heroStatValue, { color: colors.heroText }]}>
-                {formatMoney(totals.all)}
+            </View>
+            <View style={[styles.heroStatDivider, { backgroundColor: colors.heroOverlay }]} />
+            <View style={styles.heroStat}>
+              <Text style={[styles.heroStatLabel, { color: colors.heroMuted }]}>Total</Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.heroStatValue,
+                  { color: colors.heroText, fontSize: statFontSize(allText) },
+                ]}
+              >
+                {allText}
               </Text>
             </View>
           </View>
@@ -160,8 +182,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     borderRadius: 24,
-    padding: 20,
-    gap: 12,
+    padding: 18,
+    gap: 14,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
     elevation: 6,
@@ -173,7 +195,8 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   heroBadge: {
     flexDirection: 'row',
@@ -187,32 +210,27 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
   },
-  heroAmount: {
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: -1.2,
-    fontVariant: ['tabular-nums'],
-  },
-  heroDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 2,
-  },
   heroStats: {
     flexDirection: 'row',
-    gap: 24,
+    alignItems: 'stretch',
+    gap: 12,
   },
   heroStat: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: 4,
   },
   heroStatLabel: {
     fontSize: 11.5,
     fontWeight: '600',
   },
   heroStatValue: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     fontVariant: ['tabular-nums'],
+  },
+  heroStatDivider: {
+    width: 1,
+    alignSelf: 'stretch',
   },
   listContent: {
     paddingHorizontal: 20,
