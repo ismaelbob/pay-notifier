@@ -4,6 +4,21 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.6] - 2026-12-06
+
+### Agregado
+
+- **Ajustes → Acceso a notificaciones**: muestra si el permiso está concedido y si el
+  `NotificationListenerService` está realmente enlazado, con un indicador
+  **Conectado**, **Desconectado** o **Desactivado**.
+- Botón **Conectar** cuando el permiso está concedido pero el servicio quedó desconectado:
+  ejecuta `requestRebind()` y comprueba el resultado antes de avisar.
+- Aviso en **Inicio** cuando el servicio está desconectado; al tocarlo lleva a Ajustes.
+
+### Cambiado
+
+- El aviso de Inicio ahora distingue entre permiso desactivado y servicio desconectado.
+
 ## [1.1.5] - 2026-11-22
 
 ### Cambiado

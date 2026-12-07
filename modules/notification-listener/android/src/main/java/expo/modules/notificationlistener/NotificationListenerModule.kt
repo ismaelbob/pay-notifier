@@ -1,7 +1,11 @@
 package expo.modules.notificationlistener
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -10,6 +14,8 @@ class NotificationListenerModule : Module() {
   companion object {
     @Volatile
     var instance: NotificationListenerModule? = null
+
+    private const val TAG = "NotificationListenerModule"
   }
 
   override fun definition() = ModuleDefinition {
@@ -29,8 +35,22 @@ class NotificationListenerModule : Module() {
 
     Function("isEnabled") {
       val context = appContext.reactContext ?: return@Function false
-      val enabled = NotificationManagerCompat.getEnabledListenerPackages(context)
-      enabled.contains(context.packageName)
+      isNotificationAccessEnabled(context)
+    }
+
+    // Estado real del servicio, más allá del permiso marcado en Ajustes.
+    Function("getStatus") {
+      val context = appContext.reactContext ?: return@Function emptyMap<String, Any?>()
+      mapOf(
+        "enabled" to isNotificationAccessEnabled(context),
+        "connected" to BankNotificationListenerService.isConnected
+      )
+    }
+
+    // Reconexión manual desde Ajustes cuando el servicio quedó desenlazado.
+    Function("requestRebind") {
+      val context = appContext.reactContext ?: return@Function false
+      requestListenerRebind(context)
     }
 
     Function("requestPermission") {
@@ -108,6 +128,20 @@ class NotificationListenerModule : Module() {
   fun sendBankNotification(payload: BankNotificationPayload) {
     sendEvent("onBankNotification", payloadToMap(payload))
   }
+
+  private fun isNotificationAccessEnabled(context: Context): Boolean =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+  private fun requestListenerRebind(context: Context): Boolean =
+    try {
+      NotificationListenerService.requestRebind(
+        ComponentName(context, BankNotificationListenerService::class.java)
+      )
+      true
+    } catch (cause: Throwable) {
+      Log.w(TAG, "No se pudo solicitar la reconexión del servicio", cause)
+      false
+    }
 
   private fun payloadToMap(payload: BankNotificationPayload): Map<String, Any?> = mapOf(
     "appPackage" to payload.appPackage,

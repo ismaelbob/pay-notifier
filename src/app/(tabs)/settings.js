@@ -1,16 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import NotificationListenerModule from '../../../modules/notification-listener';
 import { Chip } from '../../components/Chip';
 import { InfoBanner } from '../../components/InfoBanner';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { APP_NAME, CURRENCY } from '../../config';
+import {
+  readNotificationListenerStatus,
+  useNotificationListenerStatus,
+} from '../../hooks/useNotificationListenerStatus';
 import { THEME_OPTIONS, useTheme } from '../../theme/ThemeContext';
-import NotificationListenerModule from '../../../modules/notification-listener';
 
 const APP_VERSION = Constants.expoConfig?.version ?? 'desconocida';
 const DEFAULT_SPEECH_DELAY = 1000;
@@ -19,6 +23,19 @@ const SPEECH_DELAY_OPTIONS = [
   { value: 1000, label: '1 s' },
   { value: 1500, label: '1.5 s' },
 ];
+
+function StatusPill({ label, tone = 'neutral' }) {
+  const { colors } = useTheme();
+  const color =
+    tone === 'good' ? colors.positive : tone === 'bad' ? colors.danger : colors.textMuted;
+
+  return (
+    <View style={[styles.statusPill, { backgroundColor: `${color}18` }]}>
+      <View style={[styles.statusDot, { backgroundColor: color }]} />
+      <Text style={[styles.statusPillText, { color }]}>{label}</Text>
+    </View>
+  );
+}
 
 function SettingRow({ icon, title, description, action, onPress, showChevron = true }) {
   const { colors } = useTheme();
@@ -55,6 +72,26 @@ function SettingRow({ icon, title, description, action, onPress, showChevron = t
 
 export default function SettingsScreen() {
   const { colors, mode, setMode } = useTheme();
+  const { status: notificationStatus, refresh: refreshNotificationStatus } =
+    useNotificationListenerStatus();
+  const reconnectTimer = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
+    },
+    []
+  );
+
+  // Mientras Ajustes está visible se refresca el estado real: el sistema puede
+  // desenlazar el servicio sin cambiar el permiso.
+  useFocusEffect(
+    useCallback(() => {
+      refreshNotificationStatus();
+      const id = setInterval(refreshNotificationStatus, 2000);
+      return () => clearInterval(id);
+    }, [refreshNotificationStatus])
+  );
 
   const speechSupported =
     Platform.OS === 'android' &&
@@ -172,16 +209,91 @@ export default function SettingsScreen() {
     return null;
   })();
 
+  // Reconexión manual para depurar: pide al sistema volver a enlazar el
+  // servicio y comprueba el resultado un momento después.
+  const handleReconnect = () => {
+    if (typeof NotificationListenerModule.requestRebind !== 'function') {
+      Alert.alert(
+        'Módulo no disponible',
+        'Este build no incluye la reconexión del servicio. Genera un nuevo development build.'
+      );
+      return;
+    }
+
+    try {
+      NotificationListenerModule.requestRebind();
+    } catch (error) {
+      console.warn('No se pudo solicitar la reconexión del servicio', error);
+    }
+
+    if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
+    reconnectTimer.current = setTimeout(() => {
+      reconnectTimer.current = null;
+
+      const next = readNotificationListenerStatus();
+      refreshNotificationStatus();
+
+      if (next?.connected) {
+        Alert.alert('Servicio conectado', 'Android volvió a enlazar el servicio de notificaciones.');
+        return;
+      }
+
+      Alert.alert(
+        'Sigue desconectado',
+        'Revisa que Pay Notifier tenga el Autoarranque activado y la batería sin restricciones. Si el problema continúa, reinicia el teléfono.'
+      );
+    }, 1500);
+  };
+
   const handleCheckNotificationAccess = () => {
     if (Platform.OS !== 'android') {
       Alert.alert('Solo Android', 'La lectura de notificaciones bancarias solo está disponible en Android con un development build.');
       return;
     }
+
     try {
+      if (typeof NotificationListenerModule.getStatus === 'function') {
+        const status = NotificationListenerModule.getStatus();
+
+        if (!status.enabled) {
+          Alert.alert(
+            'Acceso necesario',
+            'Para leer las notificaciones de tus bancos debes activar el "Acceso a notificaciones" para Pay Notifier.',
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              {
+                text: 'Abrir ajustes',
+                onPress: () => NotificationListenerModule.openSettings?.(),
+              },
+            ]
+          );
+          return;
+        }
+
+        if (!status.connected) {
+          Alert.alert(
+            'Servicio desconectado',
+            'El permiso está concedido, pero Android no tiene enlazado el servicio de notificaciones.',
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Conectar', onPress: handleReconnect },
+            ]
+          );
+          return;
+        }
+
+        Alert.alert(
+          'Servicio funcionando',
+          'Acceso concedido y servicio enlazado. Los cobros se guardarán automáticamente.'
+        );
+        return;
+      }
+
       if (typeof NotificationListenerModule.isEnabled !== 'function') {
         Alert.alert('Módulo no disponible', 'Este build no incluye el lector de notificaciones. Genera un nuevo development build con el módulo actualizado.');
         return;
       }
+
       const enabled = NotificationListenerModule.isEnabled();
       if (enabled) {
         Alert.alert('Acceso concedido', 'Pay Notifier ya tiene acceso a las notificaciones. Los cobros de BNB, BMSC, Banco Unión, Banco Bisa, BCP Bolivia, Banco Económico y BancoSol, y de las billeteras Yape, Yasta, Altoke, ZAS, Tigo Money y YOLO se guardarán automáticamente.');
@@ -200,6 +312,36 @@ export default function SettingsScreen() {
       NotificationListenerModule.openSettings?.();
     }
   };
+
+  const notificationStatusDescription = (() => {
+    if (!notificationStatus) {
+      return 'Actívalo para detectar cobros desde las apps de bancos y billeteras de Bolivia';
+    }
+
+    if (!notificationStatus.enabled) {
+      return 'Permiso desactivado. Toca para abrirlo en los ajustes del sistema.';
+    }
+
+    if (!notificationStatus.connected) {
+      return 'El permiso está concedido, pero el servicio no está enlazado. Toca para conectar.';
+    }
+
+    return 'Permiso concedido y servicio enlazado.';
+  })();
+
+  const notificationStatusPill = (() => {
+    if (!notificationStatus) return null;
+
+    if (!notificationStatus.enabled) {
+      return <StatusPill label="Desactivado" tone="bad" />;
+    }
+
+    if (!notificationStatus.connected) {
+      return <StatusPill label="Desconectado" tone="bad" />;
+    }
+
+    return <StatusPill label="Conectado" tone="good" />;
+  })();
 
   return (
     <Screen>
@@ -244,7 +386,8 @@ export default function SettingsScreen() {
           <SettingRow
             icon="notifications-outline"
             title="Acceso a notificaciones"
-            description="Actívalo para detectar cobros desde las apps de bancos y billeteras de Bolivia"
+            description={notificationStatusDescription}
+            action={notificationStatusPill}
             onPress={handleCheckNotificationAccess}
           />
           <SettingRow
@@ -390,6 +533,24 @@ const styles = StyleSheet.create({
   },
   rowAction: {
     marginRight: 4,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   delayRow: {
     gap: 12,

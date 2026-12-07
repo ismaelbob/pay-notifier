@@ -1,6 +1,7 @@
 import { NativeModule } from 'expo';
 import type {
   NotificationListenerEvents,
+  NotificationListenerStatus,
   NotificationPayload,
   SpeechStatus,
 } from './NotificationListener.types';
@@ -23,6 +24,15 @@ class NotificationListenerModule extends NativeModule<NotificationListenerEvents
   }
   removePendingNotifications() {
     // Not supported on web
+  }
+  getStatus(): NotificationListenerStatus {
+    return {
+      enabled: false,
+      connected: false,
+    };
+  }
+  requestRebind() {
+    return false;
   }
   isSpeechEnabled() {
     return false;
@@ -54,6 +64,7 @@ class NotificationListenerModule extends NativeModule<NotificationListenerEvents
 export default new NotificationListenerModule();
 export type {
   NotificationPayload,
+  NotificationListenerStatus,
   NotificationListenerEvents,
   SpeechStatus,
 } from './NotificationListener.types';

@@ -2,9 +2,17 @@ package expo.modules.notificationlistener
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 
 class BankNotificationListenerService : NotificationListenerService() {
   companion object {
+    private const val TAG = "BankNotificationListener"
+
+    /** Estado real de enlace del servicio; lo consulta Ajustes. */
+    @Volatile
+    var isConnected: Boolean = false
+      private set
+
     val BANK_PACKAGES = mapOf(
       // Bancos
       "bnb.com.bo.bnbmovil" to "BNB",
@@ -30,6 +38,23 @@ class BankNotificationListenerService : NotificationListenerService() {
     // Se inicializa el motor de voz con antelación: la primera notificación
     // puede llegar antes de que TextToSpeech termine de arrancar.
     PaymentAnnouncer.getInstance(applicationContext)
+  }
+
+  override fun onListenerConnected() {
+    super.onListenerConnected()
+    isConnected = true
+    Log.i(TAG, "Servicio de notificaciones conectado")
+  }
+
+  override fun onListenerDisconnected() {
+    isConnected = false
+    Log.w(TAG, "Servicio de notificaciones desconectado")
+    super.onListenerDisconnected()
+  }
+
+  override fun onDestroy() {
+    isConnected = false
+    super.onDestroy()
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {

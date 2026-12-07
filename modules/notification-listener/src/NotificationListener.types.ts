@@ -10,6 +10,14 @@ export type NotificationPayload = {
   pendingId?: string | null;
 };
 
+/** Estado real del servicio, más allá del permiso marcado en Ajustes. */
+export type NotificationListenerStatus = {
+  /** El permiso de acceso a notificaciones está concedido. */
+  enabled: boolean;
+  /** El NotificationListenerService está enlazado ahora mismo. */
+  connected: boolean;
+};
+
 export type NotificationListenerEvents = {
   onBankNotification(event: NotificationPayload): void;
 };

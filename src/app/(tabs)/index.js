@@ -1,15 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
@@ -17,10 +9,10 @@ import { PaymentRow } from '../../components/PaymentRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { usePayments } from '../../context/PaymentsContext';
+import { useNotificationListenerStatus } from '../../hooks/useNotificationListenerStatus';
 import { useTheme } from '../../theme/ThemeContext';
 import { formatDayLabel, formatTime } from '../../utils/format';
 import { formatMoney } from '../../utils/money';
-import NotificationListenerModule from '../../../modules/notification-listener';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -32,23 +24,27 @@ function getGreeting() {
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
   const { payments, isLoading, error, reload } = usePayments();
-  const [notificationsEnabled, setNotificationsEnabled] = useState(null);
+  const { status: notificationStatus, refresh: refreshNotificationStatus } =
+    useNotificationListenerStatus();
+  const [allowDisconnectedWarning, setAllowDisconnectedWarning] = useState(false);
   const { width } = useWindowDimensions();
 
-  // Se revalida al volver a la pestaña: Android puede revocar el acceso al
-  // reinstalar la app y el usuario necesita enterarse.
+  // Se revalida al volver a la pestaña y mientras está visible: Android puede
+  // revocar el permiso o desenlazar el servicio sin avisar. El aviso de
+  // desconexión espera un momento para no parpadear al arrancar, mientras el
+  // sistema termina de enlazar el servicio.
   useFocusEffect(
     useCallback(() => {
-      if (Platform.OS !== 'android') return;
-      if (typeof NotificationListenerModule.isEnabled !== 'function') return;
+      refreshNotificationStatus();
+      setAllowDisconnectedWarning(false);
+      const grace = setTimeout(() => setAllowDisconnectedWarning(true), 2000);
+      const id = setInterval(refreshNotificationStatus, 3000);
 
-      try {
-        setNotificationsEnabled(NotificationListenerModule.isEnabled());
-      } catch (cause) {
-        console.warn('No se pudo consultar el acceso a notificaciones', cause);
-        setNotificationsEnabled(null);
-      }
-    }, [])
+      return () => {
+        clearTimeout(grace);
+        clearInterval(id);
+      };
+    }, [refreshNotificationStatus])
   );
 
   if (isLoading) {
@@ -69,7 +65,28 @@ export default function HomeScreen() {
 
   const lastPayment = payments[0] ?? null;
   const previousPayments = payments.slice(1, 5);
-  const showNotificationWarning = notificationsEnabled === false;
+
+  const notificationWarning = (() => {
+    if (!notificationStatus) return null;
+
+    if (!notificationStatus.enabled) {
+      return {
+        icon: 'notifications-off-outline',
+        title: 'Acceso a notificaciones desactivado',
+        description: 'Toca para revisarlo en Ajustes.',
+      };
+    }
+
+    if (!notificationStatus.connected && allowDisconnectedWarning) {
+      return {
+        icon: 'sync-outline',
+        title: 'Servicio de notificaciones desconectado',
+        description: 'Toca para reconectar desde Ajustes.',
+      };
+    }
+
+    return null;
+  })();
 
   // Medimos el texto disponible para que el monto sea lo más grande posible sin
   // cortarse. adjustsFontSizeToFit no es confiable en Android, así que se calcula.
@@ -164,9 +181,9 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {showNotificationWarning ? (
+        {notificationWarning ? (
           <Pressable
-            onPress={() => NotificationListenerModule.openSettings?.()}
+            onPress={() => router.navigate('/settings')}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.warningCard,
@@ -178,14 +195,14 @@ export default function HomeScreen() {
             ]}
           >
             <View style={[styles.warningIcon, { backgroundColor: `${colors.danger}18` }]}>
-              <Ionicons name="notifications-off-outline" size={20} color={colors.danger} />
+              <Ionicons name={notificationWarning.icon} size={20} color={colors.danger} />
             </View>
             <View style={styles.warningText}>
               <Text style={[styles.warningTitle, { color: colors.text }]}>
-                Acceso a notificaciones desactivado
+                {notificationWarning.title}
               </Text>
               <Text style={[styles.warningDescription, { color: colors.textMuted }]}>
-                Actívalo para detectar cobros automáticamente.
+                {notificationWarning.description}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
