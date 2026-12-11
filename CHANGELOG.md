@@ -14,6 +14,8 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ### Corregido
 
+- **Inicio**: el nombre del remitente en la tarjeta del último cobro ya no se
+  corta con puntos suspensivos; si no entra en una línea, baja a una segunda.
 - **Inicio** e **Historial**: los cobros se muestran siempre del más reciente al
   más antiguo, incluso al abrir la app con varias notificaciones pendientes de
   procesar.

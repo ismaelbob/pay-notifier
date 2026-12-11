@@ -156,8 +156,15 @@ export default function HomeScreen() {
               </View>
               <View style={styles.heroPayerInfo}>
                 <Text
-                  numberOfLines={1}
-                  style={[styles.heroPayerName, { color: colors.text, fontSize: senderFontSize }]}
+                  numberOfLines={2}
+                  style={[
+                    styles.heroPayerName,
+                    {
+                      color: colors.text,
+                      fontSize: senderFontSize,
+                      lineHeight: Math.round(senderFontSize * 1.2),
+                    },
+                  ]}
                 >
                   {lastPayment.sender}
                 </Text>
