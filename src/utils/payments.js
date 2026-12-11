@@ -1,5 +1,29 @@
 import { formatDayLabel, startOfDay } from './format';
 
+function receivedAtTime(payment) {
+  const time = Date.parse(payment.receivedAt);
+  return Number.isFinite(time) ? time : 0;
+}
+
+/**
+ * Orden de pantalla: del cobro más reciente al más antiguo. El desempate
+ * replica el de la consulta SQL (`created_at DESC`) para que el orden no
+ * cambie entre una recarga de la base y un cobro insertado en memoria.
+ */
+export function comparePaymentsDesc(a, b) {
+  const diff = receivedAtTime(b) - receivedAtTime(a);
+  if (diff !== 0) return diff;
+
+  const created = (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+  if (created !== 0) return created;
+
+  return b.id.localeCompare(a.id);
+}
+
+export function sortPaymentsDesc(payments) {
+  return [...payments].sort(comparePaymentsDesc);
+}
+
 export function isToday(value) {
   return startOfDay(value).getTime() === startOfDay(new Date()).getTime();
 }
@@ -51,7 +75,9 @@ export function filterByRange(payments, range) {
 export function groupByDay(payments) {
   const groups = new Map();
 
-  for (const payment of payments) {
+  // Ordena aquí también para que los días y sus cobros no dependan de quién
+  // llame a la función.
+  for (const payment of sortPaymentsDesc(payments)) {
     const key = startOfDay(payment.receivedAt).toISOString();
     const group = groups.get(key) ?? [];
     group.push(payment);

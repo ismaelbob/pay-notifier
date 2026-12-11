@@ -13,6 +13,7 @@ import { useNotificationListenerStatus } from '../../hooks/useNotificationListen
 import { useTheme } from '../../theme/ThemeContext';
 import { formatDayLabel, formatTime } from '../../utils/format';
 import { formatMoney } from '../../utils/money';
+import { filterByRange } from '../../utils/payments';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -63,8 +64,11 @@ export default function HomeScreen() {
     );
   }
 
-  const lastPayment = payments[0] ?? null;
-  const previousPayments = payments.slice(1, 5);
+  // Inicio solo muestra cobros de hoy: el último en la tarjeta grande y hasta
+  // cinco más debajo. Los pagos de días anteriores quedan solo en Historial.
+  const todaysPayments = filterByRange(payments, 'today');
+  const lastPayment = todaysPayments[0] ?? null;
+  const previousPayments = todaysPayments.slice(1, 6);
 
   const notificationWarning = (() => {
     if (!notificationStatus) return null;
@@ -116,7 +120,7 @@ export default function HomeScreen() {
             ]}
           >
             <View style={styles.heroTop}>
-              <Text style={[styles.heroLabel, { color: accent }]}>Último cobro</Text>
+              <Text style={[styles.heroLabel, { color: accent }]}>Último cobro de hoy</Text>
               <View style={[styles.heroBadge, { backgroundColor: `${accent}18` }]}>
                 <Ionicons name="time-outline" size={12} color={accent} />
                 <Text numberOfLines={1} style={[styles.heroBadgeText, { color: accent }]}>
@@ -174,9 +178,11 @@ export default function HomeScreen() {
             <View style={[styles.emptyHeroIcon, { backgroundColor: `${accent}18` }]}>
               <Ionicons name="receipt-outline" size={26} color={accent} />
             </View>
-            <Text style={[styles.emptyHeroTitle, { color: colors.text }]}>Aún no hay cobros</Text>
+            <Text style={[styles.emptyHeroTitle, { color: colors.text }]}>
+              Aún no hay cobros hoy
+            </Text>
             <Text style={[styles.emptyHeroText, { color: colors.textMuted }]}>
-              Cuando llegue tu primer pago, lo verás aquí con monto, banco y hora.
+              Cuando llegue un pago hoy, lo verás aquí con monto, banco y hora.
             </Text>
           </View>
         )}
@@ -212,7 +218,7 @@ export default function HomeScreen() {
         {previousPayments.length > 0 ? (
           <View>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Cobros anteriores</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Más cobros de hoy</Text>
               <Link href="/history" asChild>
                 <Pressable hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
                   <Text style={[styles.link, { color: colors.primary }]}>Ver todo</Text>

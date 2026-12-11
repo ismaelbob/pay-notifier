@@ -4,6 +4,20 @@ Todos los cambios notables de Pay Notifier se documentan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Cambiado
+
+- **Inicio**: ahora solo muestra los cobros de hoy — el último en la tarjeta
+  destacada y hasta cinco más debajo. Los cobros de días anteriores quedan en
+  **Historial**.
+
+### Corregido
+
+- **Inicio** e **Historial**: los cobros se muestran siempre del más reciente al
+  más antiguo, incluso al abrir la app con varias notificaciones pendientes de
+  procesar.
+
 ## [1.1.6] - 2026-12-06
 
 ### Agregado

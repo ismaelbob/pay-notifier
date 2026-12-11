@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { insertPayment, listPayments } from '../db/paymentsRepository';
 import NotificationListenerModule from '../../modules/notification-listener';
 import { parseBankNotification } from '../utils/notificationParser';
+import { sortPaymentsDesc } from '../utils/payments';
 
 const PaymentsContext = createContext({
   payments: [],
@@ -26,6 +27,10 @@ export function PaymentsProvider({ children }) {
   const [payments, setPayments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // El orden de las pantallas no depende de cómo se hayan insertado los
+  // cobros: siempre se exponen del más reciente al más antiguo.
+  const sortedPayments = useMemo(() => sortPaymentsDesc(payments), [payments]);
 
   const load = useCallback(async () => {
     try {
@@ -77,23 +82,29 @@ export function PaymentsProvider({ children }) {
       sourceKey: parsed.sourceKey || null,
     };
 
-    const { inserted } = await insertPayment(db, payment);
+    const { payment: stored, inserted } = await insertPayment(db, payment);
 
     // `source_key` es único: si la notificación ya estaba guardada, la
     // inserción se ignora y no se vuelve a mostrar.
     if (inserted) {
       setPayments((current) => {
-        if (current.some((p) => p.id === payment.id)) return current;
-        return [payment, ...current];
+        if (current.some((p) => p.id === stored.id)) return current;
+        return [...current, stored];
       });
     }
 
-    return { payment, inserted };
+    return { payment: stored, inserted };
   }, [db]);
 
   const value = useMemo(
-    () => ({ payments, isLoading, error, reload, addPaymentFromNotification }),
-    [payments, isLoading, error, reload, addPaymentFromNotification]
+    () => ({
+      payments: sortedPayments,
+      isLoading,
+      error,
+      reload,
+      addPaymentFromNotification,
+    }),
+    [sortedPayments, isLoading, error, reload, addPaymentFromNotification]
   );
 
   return <PaymentsContext.Provider value={value}>{children}</PaymentsContext.Provider>;

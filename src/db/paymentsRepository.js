@@ -1,4 +1,5 @@
-const SELECT_FIELDS = 'id, sender, bank, amount_minor, received_at, reference, source_key';
+const SELECT_FIELDS =
+  'id, sender, bank, amount_minor, received_at, reference, source_key, created_at';
 
 function mapRow(row) {
   return {
@@ -9,6 +10,7 @@ function mapRow(row) {
     receivedAt: row.received_at,
     reference: row.reference,
     sourceKey: row.source_key ?? null,
+    createdAt: row.created_at,
   };
 }
 
@@ -28,6 +30,8 @@ export async function listPayments(db) {
  * duplican filas. Devuelve `inserted: false` cuando la fila ya existía.
  */
 export async function insertPayment(db, payment) {
+  const createdAt = payment.createdAt ?? new Date().toISOString();
+
   const result = await db.runAsync(
     `INSERT OR IGNORE INTO payments
        (id, sender, bank, amount_minor, received_at, reference, source_key, created_at)
@@ -39,8 +43,10 @@ export async function insertPayment(db, payment) {
     payment.receivedAt,
     payment.reference ?? null,
     payment.sourceKey ?? null,
-    new Date().toISOString()
+    createdAt
   );
 
-  return { payment, inserted: result.changes > 0 };
+  // Devuelve el cobro con `createdAt` para que el orden en memoria coincida
+  // con el que tendrá al recargar desde SQLite.
+  return { payment: { ...payment, createdAt }, inserted: result.changes > 0 };
 }
